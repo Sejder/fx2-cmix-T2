@@ -1,0 +1,24 @@
+Tail split (CMIX_TAILSPLIT): compression-only code counts once in the prize total instead of twice.
+
+The release links its compression-only functions (src/tail.h CMIX_TAIL: reorder + the graph order decoder,
+RunCompression/Compress, the WRT encode side, the phda9 encode side, Encoder, selfextract_comp, ...) into a
+".tailcode" section that portable/tail.ld places as the LAST PT_LOAD segment of the ELF. comp9 carries the full
+packed binary. When comp9 -e builds archive9, selfextract_comp writes .decomp_bin = the first trunc_len bytes
+of the packed binary with the payload's u32 decoded length (at n_off) set to n_new = the tail segment's file
+offset. The packer stub then decodes only the ELF before the tail, the kernel maps the tail segment past EOF,
+and decompression never touches it (SIGBUS if it did).
+
+Build:
+  1. portable/build_portable.sh <out>                  (defs include -DCMIX_TAILSPLIT; links with portable/tail.ld)
+  2. tools/cm_v11/build.sh <raw> <packed>              (payload.cm is left in tools/cm_v11/)
+  3. CUT=<n_new> tools/cm_v11/pack c <raw> /tmp/x.cm   -> prints CUTPOS (pack.c with the CUT patch)
+     n_new = file offset of the last PT_LOAD (readelf -lW <raw>)
+  4. tools/tailsplit/tailinfo.py <raw> <packed> tools/cm_v11/payload.cm <CUTPOS>  -> "trunc_len n_off n_new"
+  5. <raw> -h <dict> <order> 0 <tfw> <trunc_len> <n_off> <n_new>   -> header.dat (28 B)
+  6. comp9 = packed + comp_dict + comp_order + comp_tfweights + header.dat
+Checks (all needed):
+  - tools/tailsplit/check_tail.py <unstripped build of the same code>: only main() (its -c/-n/-e/-s branches) and
+    the order decoder's lambda thunk may reference .tailcode;  TAIL_CHECK_OK.
+  - loadable bytes of the shipped and the unstripped build identical (cmp -i 64).
+  - the truncated binary decodes: -d of the dictionary and of a 2 MB stream from the full binary.
+  - comp9 -e (smoke test) writes .decomp_bin == the expected truncated binary.

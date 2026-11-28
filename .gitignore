@@ -1,0 +1,11 @@
+.devenv/
+.devenv.flake.nix
+.direnv/
+pgo_data/
+run/
+cmix
+dev/
+__pycache__/
+progress.log
+.sysroot-focal/
+out/

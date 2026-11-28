@@ -1,0 +1,6 @@
+CM packer v11 = CM packer v10 (pack.c, model.h, defines -DTB=21 -DWI=1536 -DAR=6 -DSH2=14, unchanged) with the
+stub itself compressed: stage2.c is the v10 stub (CM decode of the payload, memfd, execveat), linked flat at
+0x20000000; s1pack.c codes it with an order-1 bitwise arithmetic coder (12-bit p, rate 1/8); stage1.c maps
+0x20000000 RWX, decodes stage 2 there and calls s2main(sp, pl, ple).
+Usage: ./build.sh <raw release binary> <packed output>   (gcc, objcopy, nm, python3)
+Release build: v10 129,244 B -> v11 127,917 B.

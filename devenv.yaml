@@ -1,0 +1,5 @@
+inputs:
+  nixpkgs:
+    url: github:cachix/devenv-nixpkgs/rolling
+  nixpkgs-llvm17:
+    url: github:NixOS/nixpkgs/nixos-24.11
